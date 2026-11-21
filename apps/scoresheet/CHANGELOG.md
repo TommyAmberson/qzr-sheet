@@ -22,6 +22,8 @@ portal/API/infra work shipped on that tag.
   it. Each name shows as much as fits: a quizzer's full name, else first name and last initial
   ("Hannah K."), else the first name alone, cut short with "…"; a team's full name, else its short
   one. Back at the start it is whole again, and a tap on a name goes there to edit it
+* The schedule picker shows a seat filled from a place or a re-rank ("1 of F", "New 11") faintly on
+  its line rather than left of the bench colour, as the portal's schedule does
 
 ## [0.31.2] - 2026-11-21
 
