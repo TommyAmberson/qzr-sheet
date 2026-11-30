@@ -313,6 +313,37 @@ describe('GET /api/meets/:id/divisions/state', () => {
     expect(states['Division 2']).toBe('elim_running')
   })
 
+  it('returns only the division asked for, however it is spelled', async () => {
+    const meet = await seedMeet(db)
+    await db.insert(schema.divisionStates).values([
+      { meetId: meet.id, division: 'Division 1', state: 'stats_break', transitionedAt: new Date() },
+      {
+        meetId: meet.id,
+        division: 'Division 2',
+        state: 'elim_running',
+        transitionedAt: new Date(),
+      },
+    ])
+
+    const res = await app.request(
+      `/api/meets/${meet.id}/divisions/state?division=${encodeURIComponent('division 2')}`,
+      {},
+      env,
+    )
+    expect(res.status).toBe(200)
+    const body = await jsonOf<{ divisionStates: { division: string; state: string }[] }>(res)
+    expect(body.divisionStates).toEqual([
+      expect.objectContaining({ division: 'Division 2', state: 'elim_running' }),
+    ])
+  })
+
+  it('returns none for a division the meet does not have', async () => {
+    const meet = await seedMeet(db)
+    const res = await app.request(`/api/meets/${meet.id}/divisions/state?division=Nowhere`, {}, env)
+    expect(res.status).toBe(200)
+    expect((await jsonOf<{ divisionStates: unknown[] }>(res)).divisionStates).toEqual([])
+  })
+
   it('requires admin', async () => {
     const meet = await seedMeet(db)
     const userApp = createApp(testUser, db)

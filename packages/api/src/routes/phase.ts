@@ -300,7 +300,7 @@ phase.post('/:id/divisions/:division/state', async (c) => {
 /**
  * Each division's state, with whether it is ready for its next step and what is missing, and who
  * confirmed its standing orders. The meet's divisions first, then any only a state names.
- * Divisions without a row are implicitly 'prelim_running'.
+ * Divisions without a row are implicitly 'prelim_running'. `?division=` narrows it to that one.
  */
 phase.get('/:id/divisions/state', async (c) => {
   const meetId = Number(c.req.param('id'))
@@ -317,10 +317,13 @@ phase.get('/:id/divisions/state', async (c) => {
     meetStoredQuizzes(db, meetId),
   ])
   if (!ground) return c.json({ error: 'Meet not found' }, 404)
-  const divisions = [...ground.meet.divisions]
+  const every = [...ground.meet.divisions]
   for (const row of ground.states) {
-    if (findDivision(divisions, row.division) === undefined) divisions.push(row.division)
+    if (findDivision(every, row.division) === undefined) every.push(row.division)
   }
+  // A page showing one division asks for it alone, so the others' stats aren't worked out for it
+  const asked = c.req.query('division')
+  const divisions = asked === undefined ? every : every.filter((d) => sameDivision(d, asked))
   const divisionStates = []
   // One budget for the request, however many divisions it reads, and the divisions read together
   const scoring = { left: REVISIONS_SCORED_PER_REQUEST }

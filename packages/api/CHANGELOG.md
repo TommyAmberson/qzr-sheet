@@ -17,6 +17,11 @@ wire/state compatibility signal — see CONTRIBUTING.md "Contract package versio
 
 ## [Unreleased]
 
+### Added
+
+* `GET /divisions/state?division=` reads one division's state alone, so a page showing one division
+  doesn't work out every division's stats for it
+
 ## [0.34.3] - 2026-11-21
 
 ### Fixed
