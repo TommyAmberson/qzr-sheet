@@ -676,7 +676,7 @@ async function keep(resultId: number) {
 }
 
 /*
- * Printed, the page is the statistician's report for one division: the Finals' first three, the
+ * Printed, each division is the statistician's report for it: the Finals' first three, the
  * standings, and the quizzers with their averages, errors and jumps and how many there were.
  * Quizzers with no jumps are left off the list and still counted (FR-025, FR-026).
  */

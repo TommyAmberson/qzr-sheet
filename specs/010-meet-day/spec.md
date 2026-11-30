@@ -189,7 +189,9 @@ and open the copied address in another window.
 1. **Given** a division picked on one tab, **When** the reader switches tabs, **Then** the other tab
    shows the same division.
 2. **Given** "every division" picked, **When** the reader opens the Standings tab, **Then** it shows
-   the first division, since standings are read one division at a time.
+   every division's standings one after another, each under its name, including any division only
+   stored quizzes name; each is read on its own, so one still being prepared or failing holds up
+   none of the others.
 3. **Given** a tab and division showing, **When** the address is copied and opened elsewhere by
    someone who may read the meet, **Then** the same tab and division show; someone signed out is
    asked to sign in and then taken there.
@@ -330,11 +332,13 @@ there today, if awkwardly, so this comes after the structure.
 
 **Standings tab**
 
-* **FR-017**: The Standings tab MUST show one division's tables as the division stats page does
-  today, with printing for everyone and downloading for admins.
-* **FR-018**: For admins, the Standings tab MUST show the division's steps, the current one marked,
-  what's missing before the next, and the controls to move on and take a step back, with the same
-  warnings and confirmations as the Setup tab's stats settings.
+* **FR-017**: The Standings tab MUST show the picked division's tables as the division stats page
+  does today, or with every division picked each division's in turn, with printing for everyone
+  (each division on pages of its own) and downloading for admins.
+* **FR-018**: For admins, the Standings tab MUST show the division's steps, or every division's
+  together above the standings, the current one marked, what's missing before the next, and the
+  controls to move on and take a step back, with the same warnings and confirmations as the Setup
+  tab's stats settings.
 * **FR-019**: The Setup tab's stats settings MUST keep the division steps as well, both places
   acting on the same steps.
 

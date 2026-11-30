@@ -1,15 +1,17 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useRoute } from 'vue-router'
+import { sameDivision } from '@qzr/shared'
 
+import { getStatsDivisions } from '../../api'
 import DivisionStandings from '../../components/DivisionStandings.vue'
 import DivisionSteps from '../../components/DivisionSteps.vue'
 import { useMeetPage } from '../../meetPage'
 
 /**
- * The Standings tab (FR-017, FR-018): one division's stats for every member of the meet, signed in
- * or a guest, as far as the meet's settings give them; an admin sees everything, with the
- * division's steps, and may look as a viewer. Every division picked shows the first.
+ * The Standings tab (FR-017, FR-018): the stats of the division picked, or of every division one
+ * after another, for every member of the meet, signed in or a guest, as far as the meet's settings
+ * give them; an admin sees everything, with the divisions' steps, and may look as a viewer.
  */
 const route = useRoute()
 const page = useMeetPage()
@@ -19,16 +21,54 @@ const { slug, meet, isAdmin, scores, beat, statsHidden, day, dayError } = page
  * read; if it can't be, they are read anyway and the API says (research R7, rule 3)
  */
 const waiting = computed(() => !scores.value && day.value === null && !dayError.value)
-/** The division shown: the one picked, or the meet's first */
-const division = computed(() => page.division.value ?? meet.value?.divisions[0] ?? null)
+
+/** Divisions only stored quizzes name, not the meet, whose standings still show with every division */
+const unlisted = ref<string[]>([])
+/** The divisions shown: the one picked, or the meet's in its order and then those */
+const divisions = computed(() =>
+  page.division.value !== null
+    ? [page.division.value]
+    : [...(meet.value?.divisions ?? []), ...unlisted.value],
+)
 
 /** An admin looking at the page as its viewers see it (FR-023c) */
 const asViewer = computed(() => route.query.as === 'viewer')
-/** An admin's steps, where the division's name is, so its standings go untitled */
+/** An admin's steps, which name a lone division, so its standings go untitled */
 const steps = computed(() => isAdmin.value && !asViewer.value)
 
 /** Moves after a change here, so the standings are read again */
 const reload = ref(0)
+
+/** The newest read of the unlisted divisions; an older one answering late must not show */
+let reads = 0
+
+/** Read which divisions only stored quizzes name, with every division picked */
+async function loadUnlisted() {
+  const mine = ++reads
+  const meetId = meet.value?.id
+  if (meetId === undefined || page.division.value !== null || statsHidden.value || waiting.value) {
+    unlisted.value = []
+    return
+  }
+  try {
+    const listed = meet.value?.divisions ?? []
+    const { divisions: named } = await getStatsDivisions(meetId)
+    if (mine !== reads) return
+    unlisted.value = named
+      .map(({ division }) => division)
+      .filter((division) => !listed.some((d) => sameDivision(d, division)))
+  } catch {
+    // The meet's own divisions still show; the next beat asks again
+  }
+}
+
+// Read on opening and for another pick, then kept current with the standings
+watch(
+  [() => meet.value?.id, () => meet.value?.divisions, page.division, statsHidden, waiting],
+  () => void loadUnlisted(),
+  { immediate: true },
+)
+watch([beat, reload], () => void loadUnlisted())
 
 /** A division moved: its stats are read again here, and the page reads the meet day */
 function moved() {
@@ -46,7 +86,7 @@ function movedPhase() {
 
 <template>
   <div class="standings-tab">
-    <p v-if="division === null" class="state-msg">The meet has no divisions yet.</p>
+    <p v-if="divisions.length === 0" class="state-msg">The meet has no divisions yet.</p>
     <p v-else-if="statsHidden" class="state-msg">
       Nothing to see yet: results and standings show once the meet is under way.
     </p>
@@ -58,20 +98,26 @@ function movedPhase() {
         <router-link :to="{ query: { ...route.query, as: undefined } }">See everything</router-link>
       </p>
 
-      <!-- The division's steps through the day, for its admins (FR-018) -->
+      <!-- The divisions' steps through the day, for their admins, all together (FR-018) -->
       <DivisionSteps
         v-if="steps"
         class="no-print"
         :meet-id="meet.id"
         :slug="slug"
         :phase="meet.phase ?? 'registration'"
-        :division="division"
+        :division="page.division.value"
         :beat="beat"
         @moved="moved"
         @phase="movedPhase"
       />
 
-      <DivisionStandings :division="division" :titled="!steps" :reload="reload" />
+      <DivisionStandings
+        v-for="division in divisions"
+        :key="division"
+        :division="division"
+        :titled="!steps || divisions.length > 1"
+        :reload="reload"
+      />
     </template>
   </div>
 </template>
@@ -86,5 +132,18 @@ function movedPhase() {
   margin: 0 0 1.25rem;
   font-size: 0.8rem;
   color: var(--color-text-muted);
+}
+
+/* Each division apart, its name heading it */
+.division-standings + .division-standings {
+  margin-top: 2.5rem;
+}
+
+/* Printed, each division is the statistician's report for it, on pages of its own */
+@media print {
+  .division-standings + .division-standings {
+    margin-top: 0;
+    break-before: page;
+  }
 }
 </style>
