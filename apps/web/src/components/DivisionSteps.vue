@@ -16,15 +16,16 @@ import { nextMove, previousState, stepNames } from '../stats'
 /**
  * Each division's steps through the day (FR-019a), the current one marked, with the control that
  * confirms the next and the one that takes the last back, their warnings in the page, and once
- * every division is done the offer to move the meet to review. The Standings tab shows one
- * division's, the Setup tab's stats section every division's (FR-018, FR-019).
+ * every division is done the offer to move the meet to review. The Standings tab shows the
+ * division picked or every division's, the Setup tab's stats section every division's (FR-018,
+ * FR-019).
  */
 const props = withDefaults(
   defineProps<{
     meetId: number
     slug: string
     phase: MeetPhase
-    /** Only this division's steps; null for every division */
+    /** Only this division's steps, read alone; null for every division */
     division?: string | null
     /** Read the divisions again whenever it moves: the meet page's beat; without it, read once */
     beat?: number
@@ -71,16 +72,16 @@ let reads = 0
 
 async function reloadDivisions() {
   const mine = ++reads
-  const { divisionStates } = await getDivisionStates(props.meetId)
+  const { divisionStates } = await getDivisionStates(props.meetId, props.division)
   if (mine !== reads) return
   divisions.value = divisionStates
   error.value = ''
   emit('read', divisions.value)
 }
 
-// Read on opening, then again on the page's beat where there is one
+// Read on opening and for another division, then again on the page's beat where there is one
 watch(
-  () => [props.meetId, props.beat],
+  () => [props.meetId, props.division, props.beat],
   () => {
     if (busy.value) return
     reloadDivisions().catch((e: Error) => (error.value = e.message))
@@ -137,7 +138,12 @@ function forward(d: DivisionState, confirm = false) {
     await reloadDivisions()
     emit('moved')
     if (move.to.includes('division_done') && props.phase === 'live') {
-      offerReview.value = divisions.value.every((x) => x.state === 'division_done')
+      // Showing one division, the others' states are read once to know whether all are done
+      const every =
+        props.division === null
+          ? divisions.value
+          : (await getDivisionStates(props.meetId)).divisionStates
+      offerReview.value = every.every((x) => x.state === 'division_done')
     }
   })
 }

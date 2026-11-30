@@ -203,9 +203,16 @@ export function setDivisionState(
   )
 }
 
-/** Each division's state and readiness, which asks again while the API prepares the stats */
-export function getDivisionStates(meetId: number): Promise<{ divisionStates: DivisionState[] }> {
-  return whenPrepared(() => request(`/api/meets/${meetId}/divisions/state`))
+/**
+ * Each division's state and readiness, or with `division` that one's alone, which asks again while
+ * the API prepares the stats
+ */
+export function getDivisionStates(
+  meetId: number,
+  division: string | null = null,
+): Promise<{ divisionStates: DivisionState[] }> {
+  const only = division === null ? '' : `?division=${encodeURIComponent(division)}`
+  return whenPrepared(() => request(`/api/meets/${meetId}/divisions/state${only}`))
 }
 
 // ---- Join / memberships ----
@@ -776,6 +783,16 @@ export async function setQuizzesToMeetFormula(meetId: number): Promise<number> {
 /** Keep a quiz as it is after an order it was seated from was withdrawn */
 export function keepQuiz(meetId: number, resultId: number): Promise<{ kept: true }> {
   return request(`/api/meets/${meetId}/results/${resultId}/keep`, { method: 'POST' })
+}
+
+/**
+ * Every division with stats to show: the meet's, in its order, then any that only stored quizzes
+ * name; none for a reader the meet's phase shows nothing yet
+ */
+export function getStatsDivisions(
+  meetId: number,
+): Promise<{ divisions: { division: string; state: DivisionStateValue }[] }> {
+  return request(`/api/meets/${meetId}/stats`)
 }
 
 /** Everything that needs an admin's attention across the meet, asked again while being prepared */

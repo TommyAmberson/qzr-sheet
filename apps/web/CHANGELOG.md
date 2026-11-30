@@ -36,6 +36,9 @@ portal. This per-package changelog starts fresh from 0.9.1 as the baseline.
 
 ### Fixed
 
+* With every division picked, the Standings tab shows every division's standings one after another,
+  including any only stored quizzes name, rather than the first division's alone. Each is read on
+  its own and printed on pages of its own; an admin's steps for every division head the tab
 * The Quizzes tab lists scheduled quizzes by their time, then their room, so quizzes at the same
   time list Room 1 before Room 2
 * A bench's source is never cut short to "3 of …": on a phone's width the result gives way instead
